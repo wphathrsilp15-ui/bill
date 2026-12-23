@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>สมุดบิล</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -69,13 +70,39 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media print{#nav{display:none}section[hidden]:not(.no){display:block}body{padding-bottom:0}}
 #msg{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:11;background:#fff;color:#000;border-radius:10px;padding:8px 12px;text-align:center;pointer-events:none}
 #msg:empty{display:none}
+button,input,summary,label{touch-action:manipulation}html{touch-action:pan-x pan-y}
+input,textarea{font-size:max(16px,1em)}
+button{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+#priv{top:calc(8px + env(safe-area-inset-top,0px))}
+#bg{bottom:auto;height:100vh;height:100lvh}
+.menu>div{display:flex;flex-direction:column;gap:4px}
+.menu .add{flex:1;min-height:76px}.menu b{display:block;color:#ffd54a;font-size:1.15rem}
+.menu .minus{min-height:44px;font-size:1.1rem}
+#items .row{grid-template-columns:1fr 1.2fr 1.3fr 48px;gap:8px;padding:8px 0}
+#items .row input:first-child{grid-column:1/-1}
+#items .row input{border-bottom:1px solid #555;min-height:44px}
+#items .row button{width:48px;min-height:48px;border:1px solid var(--red);border-radius:10px;font-size:1.3rem}
+#when{min-height:52px;font-size:1.1rem;border:1px solid #aaa;border-radius:12px;background:#222}
+.two label:has(#when){flex-basis:100%}
+#when::-webkit-calendar-picker-indicator{transform:scale(1.6);margin-right:8px}
+#items output,#items input[aria-label="ราคาต่อหน่วย"],.money{color:#ffd54a;font-weight:700}
+#sums .total,#fsum,#today .sum,#ans{color:#6dff9c}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+#keys button{min-height:64px;font-size:1.6rem;border-radius:12px}
+#keys .op{background:#7a4b00}#keys .eq{background:#fff;color:#000}
+button:disabled{opacity:.35}
+#list .day{margin:16px 0 0;font-weight:700;border-bottom:1px solid var(--line)}
+#list small{display:block;font-weight:400;opacity:.75}
+#today{margin-top:12px}summary{min-height:44px;padding:8px 0;cursor:pointer}
+@media print{.money,#items output,#items input,#sums .total{color:#000!important}#items .row{grid-template-columns:1fr 60px 80px 90px}#items .row input:first-child{grid-column:auto}#items .row button{display:none}}
 </style></head><body><div id="bg"></div>
 <main>
 <div id="loading" role="status" style="text-align:center;padding:24px">กำลังโหลด…</div>
 <noscript><section>เปิดแบบนี้ใช้งานไม่ได้ กรุณาเปิดไฟล์ด้วยเบราว์เซอร์ เช่น Chrome หรือ Safari</section></noscript>
 <button id="priv" class="no">ซ่อนจอ</button>
 <section class="no"><h2>เมนูอาหาร (กดเพื่อเพิ่มในบิล)</h2>
-<div id="menu" class="menu"></div><div class="acts"><button id="tobill"></button></div>
+<div id="menu" class="menu"></div><div class="acts"><button id="mimp">นำเข้าเมนูอาหาร</button><input type="file" id="mfile" accept=".json,.txt,.csv" hidden></div><div class="acts"><button id="tobill"></button></div>
 <details><summary>เพิ่ม / แก้ไข / ลบเมนู</summary>
 <div class="two"><input id="mname" placeholder="ชื่ออาหาร" style="flex:2 1 150px"><input id="mprice" type="number" min="0" inputmode="decimal" placeholder="ราคา" style="flex:1 1 90px"><button id="madd">บันทึกเมนู</button></div>
 <div id="medit"></div></details></section>
@@ -85,7 +112,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 <label>วันเวลา<input type="datetime-local" id="when"></label>
 <label>โต๊ะ / ลูกค้า<input id="who"></label>
 </div>
-<div class="row" style="margin-top:12px"><span>รายการ</span><span class="n">จำนวน</span><span class="n">ราคา</span><span class="n">รวม</span><span></span></div>
+<div style="margin-top:12px">รายการ (ชื่อ · จำนวน · ราคา · รวม)</div>
 <div id="items"></div>
 <div class="acts no"><button id="add">+ เพิ่มรายการ</button></div>
 <div class="two">
@@ -106,14 +133,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 
 </section>
 <section class="no"><h2>เครื่องคิดเลข</h2>
-<input id="calc" placeholder="พิมพ์ เช่น (45*3)+20" inputmode="text">
-<output id="ans" class="total" style="display:block;text-align:right">0</output></section>
+<input id="calc" placeholder="0" inputmode="none" style="font-size:1.6rem;text-align:right">
+<output id="ans" class="total" style="display:block;text-align:right">0</output><div id="keys"></div></section>
 <section class="no"><h2>บิลที่บันทึกไว้</h2>
 <input id="find" placeholder="ค้นหาชื่อ วันที่ หรือรายการ">
+<details id="today"><summary>📊 ยอดรวมวันนี้ (กดเพื่อดู / ซ่อน)</summary><div id="tsum"></div></details>
 <div id="filter" class="acts"></div>
 <div id="fsum" class="sum"></div>
 <div id="list"></div>
-<div class="acts"><button id="exp">สำรองข้อมูล</button><button id="imp">นำเข้าข้อมูล</button><input type="file" id="file" accept=".json" hidden></div></section>
+<div class="acts"><button id="exp">สำรองข้อมูล</button><button id="imp">นำเข้าข้อมูล</button><input type="file" id="file" accept=".json" hidden></div><div class="acts"><button id="delall">ลบบิลทั้งหมด</button></div></section>
 <section class="no"><h2>พื้นหลัง</h2>
 <label>เลือกไฟล์ GIF หรือรูป<input type="file" id="bgfile" accept="image/*"></label>
 <div class="acts"><button id="bgmove">สีเคลื่อนไหว</button><button id="bgoff">พื้นดำ</button><button id="bgfit"></button><button id="peek">ดูภาพเต็ม</button></div>
@@ -157,7 +185,7 @@ async function store(k,v){
   return ok;
 }
 async function restore(){
-  await Promise.all(['bills','draft','shop','menu','bgcover','priv'].map(async k=>{
+  await Promise.all(['bills','draft','shop','menu','bgcover2','priv'].map(async k=>{
     try{
       const r=await bgDb('readonly',st=>st.get('kv:'+k));
       let t=0;try{if(localStorage.getItem(k)!==null)t=+localStorage.getItem(k+'@t')||0}catch(e){}
@@ -176,16 +204,29 @@ if(!Array.isArray(saved))saved=[];
 
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 let menu=load('menu',[['ข้าวกะเพราหมู',50],['ข้าวผัด',50],['ผัดไทย',60],['ต้มยำกุ้ง',120],['ไข่ดาว',10],['ข้าวเปล่า',10],['น้ำเปล่า',10],['น้ำอัดลม',20]]);
+function counts(){
+  for(const d of $('menu').children){
+    const it=bill.items.find(i=>i.name===d.dataset.n&&+i.price===+d.dataset.p),q=it?+it.qty||0:0;
+    d.querySelector('.q').textContent=q?'＋ เพิ่ม (มี '+q+')':'＋ เพิ่ม';
+    d.querySelector('.minus').disabled=!q;
+  }
+}
 function drawMenu(){
   $('menu').replaceChildren(...menu.map(([name,price])=>{
-    const b=el('button',{textContent:name+' ฿'+price});
-    b.onclick=()=>{
-      const it=bill.items.find(i=>i.name===name&&+i.price===+price);
+    const d=el('div'),add=el('button',{className:'add'}),minus=el('button',{className:'minus',textContent:'− ลด 1'});
+    d.dataset.n=name;d.dataset.p=price;
+    add.append(el('span',{textContent:name}),el('b',{textContent:'฿'+price}),el('span',{className:'q',textContent:'＋ เพิ่ม'}));
+    const find=()=>bill.items.find(i=>i.name===name&&+i.price===+price);
+    add.onclick=()=>{
+      const it=find();
       if(it)it.qty=(+it.qty||0)+1;
       else{bill.items=bill.items.filter(i=>i.name||i.price);bill.items.push({name,qty:1,price})}
-      draw();say('เพิ่ม '+name+' แล้ว');
-    };return b;
+      draw();
+    };
+    minus.onclick=()=>{const it=find();if(!it)return;it.qty=(+it.qty||0)-1;if(it.qty<=0)bill.items.splice(bill.items.indexOf(it),1);draw()};
+    d.append(add,minus);return d;
   }));
+  counts();
   $('medit').replaceChildren(...menu.map((m,i)=>{
     const d=el('div',{className:'acts'}),e=el('button',{textContent:'แก้ '+m[0]}),x=el('button',{textContent:'ลบ'});
     e.onclick=()=>{$('mname').value=m[0];$('mprice').value=m[1];$('mprice').focus()};
@@ -253,7 +294,7 @@ function totals(){
     d.append(el('span',{textContent:'การจ่ายเงิน'}),el('span',{textContent:PAY[bill.pay]}));$('sums').append(d);
   }
   $('tobill').textContent='ดูบิล ยอด ฿'+money(t.total);
-  store('draft',bill);
+  counts();store('draft',bill);
 }
 F.forEach(k=>$(k).oninput=()=>{bill[k]=$(k).value;if(k=='shop')store('shop',bill.shop);totals()});
 function twice(btn,fn){const t=btn.textContent;btn.onclick=()=>{
@@ -270,17 +311,29 @@ function list(){
   [...$('filter').children].forEach(b=>b.setAttribute('aria-pressed',b.value===show));
   const q=$('find').value.toLowerCase();
   const found=saved.filter(b=>(!show||b.pay===show)&&[b.shop,b.who,b.when,b.note,PAY[b.pay],...b.items.map(i=>i.name)].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.when.localeCompare(a.when));
-  $('list').replaceChildren(...found.map(b=>{
-    const d=el('div',{className:'acts'});
-    const open=el('button',{textContent:`${b.when.replace('T',' ')} ${b.who} ฿${money(calcTotal(b).total)}${PAY[b.pay]?' · '+PAY[b.pay]:''}`});
-    open.onclick=()=>{bill=structuredClone(b);draw();say('เปิดบิลแล้ว');scrollTo(0,0)};
+  const no=new Map(),n={};
+  [...saved].sort((a,b)=>a.when.localeCompare(b.when)||a.id-b.id).forEach(x=>{const d=x.when.slice(0,10);no.set(x.id,n[d]=(n[d]||0)+1)});
+  let day='';
+  $('list').replaceChildren(...found.flatMap(b=>{
+    const d=el('div',{className:'acts'}),open=el('button'),out=[];
+    const dd=b.when.slice(0,10);
+    if(dd!==day){day=dd;out.push(el('div',{className:'day',textContent:new Date(dd+'T00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}))}
+    open.append(`#${no.get(b.id)} · ${b.when.slice(11)} น. `,el('span',{className:'money',textContent:'฿'+money(calcTotal(b).total)}),
+      el('small',{textContent:[PAY[b.pay],b.who,b.items.map(i=>i.name+'×'+i.qty).join(', ')].filter(Boolean).join(' · ')}));
+    open.onclick=()=>{bill=structuredClone(b);draw();say('เปิดบิลแล้ว');toBill()};
     const del=el('button',{textContent:'ลบ'});
     twice(del,()=>{saved=saved.filter(x=>x.id!==b.id);store('bills',saved);list()});
-    d.append(open,del);return d;
+    d.append(open,del);out.push(d);return out;
+  }));
+  const td=saved.filter(b=>b.when.slice(0,10)===now().slice(0,10));
+  const sum=a=>a.reduce((s,b)=>s+calcTotal(b).total,0);
+  $('tsum').replaceChildren(...[['รวมทั้งหมด',td],...Object.entries(PAY).map(([k,l])=>[l,td.filter(b=>b.pay===k)]),['ไม่ระบุ',td.filter(b=>!PAY[b.pay])]].map(([l,a])=>{
+    const d=el('div',{className:'sum'});d.append(el('span',{textContent:`${l} (${a.length} บิล)`}),el('span',{textContent:'฿'+money(sum(a))}));return d;
   }));
   $('fsum').replaceChildren(el('span',{textContent:found.length+' บิล'}),el('span',{textContent:'รวม ฿'+money(found.reduce((s,b)=>s+calcTotal(b).total,0))}));
   if(!found.length)$('list').textContent=q||show?'ไม่พบบิลที่ค้นหา':'ยังไม่มีบิล กด “บันทึกบิล” เพื่อเก็บบิลแรก';
 }
+twice($('delall'),()=>{saved=[];store('bills',saved);list();say('ลบบิลทั้งหมดแล้ว')});
 $('add').onclick=()=>{bill.items.push({name:'',qty:1,price:''});draw();$('items').lastChild.firstChild.focus()};
 $('save').onclick=async()=>{
   const i=saved.findIndex(b=>b.id===bill.id),copy=structuredClone(bill);
@@ -294,6 +347,27 @@ $('calc').oninput=()=>{
   const s=$('calc').value.replace(/×/g,'*').replace(/÷/g,'/').replace(/,/g,'');
   let r;try{if(/^[\d+\-*/().\s]+$/.test(s)&&!/\*\*|\/\//.test(s))r=Function('"use strict";return('+s+')')()}catch(e){}
   $('ans').textContent=Number.isFinite(r)?r.toLocaleString('th-TH',{maximumFractionDigits:6}):s?'…':'0';
+};
+['C','⌫','(',')','7','8','9','÷','4','5','6','×','1','2','3','-','0','.','+','='].forEach(k=>{
+  const b=el('button',{textContent:k==='-'?'−':k,className:k==='='?'eq':'÷×-+'.includes(k)?'op':''});
+  b.onclick=()=>{const c=$('calc');
+    if(k==='C')c.value='';else if(k==='⌫')c.value=c.value.slice(0,-1);
+    else if(k==='='){const v=$('ans').textContent.replace(/,/g,'');if(v!=='…')c.value=v}
+    else c.value+=k;
+    c.oninput();c.scrollLeft=c.scrollWidth};
+  $('keys').append(b);
+});
+$('mimp').onclick=()=>$('mfile').click();
+$('mfile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const t=(await f.text()).trim();let rows;
+    if(t[0]==='['||t[0]==='{'){const j=JSON.parse(t);rows=Array.isArray(j)?j:j.menu}
+    else rows=t.split('\n').map(l=>{const m=l.trim().match(/^(.+?)[\s,;]+(\d+(?:\.\d+)?)\s*(?:บาท)?$/);return m&&[m[1],+m[2]]}).filter(Boolean);
+    rows=rows.filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&r[0]&&r[1]!==''&&Number.isFinite(+r[1])).map(r=>[r[0],+r[1]]);
+    if(!rows.length)throw 0;
+    menu=[...new Map([...menu,...rows])];store('menu',menu);drawMenu();say('นำเข้าเมนู '+rows.length+' รายการ');
+  }catch(x){say('ไม่พบเมนูในไฟล์นี้')}
 };
 $('exp').onclick=()=>{
   const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({bills:saved,menu})],{type:'application/json'})),download:'สำรองบิล-'+now().slice(0,10)+'.json'});
@@ -334,9 +408,10 @@ $('bgfile').onchange=e=>{const f=e.target.files[0];if(!f)return;
   if(f.size>15e6)$('bgmsg').textContent='ไฟล์ใหญ่เกิน 15 MB';else setBg(f);e.target.value=''};
 $('bgmove').onclick=()=>setBg('move');
 $('bgoff').onclick=()=>setBg('');
-const setFit=cover=>{$('bg').classList.toggle('cover',cover);$('bgfit').textContent=cover?'แสดงทั้งภาพ':'ขยายเต็มจอ';store('bgcover',cover)};
+const setFit=cover=>{$('bg').classList.toggle('cover',cover);$('bgfit').textContent=cover?'แสดงทั้งภาพ':'ขยายเต็มจอ';store('bgcover2',cover)};
 $('bgfit').onclick=()=>setFit(!$('bg').classList.contains('cover'));
-setFit(load('bgcover',false));
+setFit(load('bgcover2',true));
+document.addEventListener('gesturestart',e=>e.preventDefault());
 $('peek').onclick=()=>document.body.classList.add('peek');
 $('unpeek').onclick=()=>document.body.classList.remove('peek');
 let songUrl;
@@ -356,15 +431,14 @@ twice($('songdel'),async()=>{showSong();try{await bgDb('readwrite',st=>st.delete
 (async()=>{try{const f=await bgDb('readonly',st=>st.get('song'));if(f)showSong(f)}catch(e){}})();
 const pages=[...document.querySelectorAll('main>section')];
 $('loading').remove();
-const tabs=[['🧾','ขายอาหาร',[0,1,2]],['📒','ประวัติ',[3]],['⚙️','ตกแต่ง',[4,5]]];
+const tabs=[['🧾','ขายอาหาร',[0,1]],['📒','ประวัติ',[3]],['🧮','คิดเลข',[2]],['⚙️','ตกแต่ง',[4,5]]];
 const toBill=()=>{go(0);pages[1].scrollIntoView()};
 function go(n){
   pages.forEach((sec,i)=>sec.hidden=!tabs[n][2].includes(i));
   [...$('nav').children].forEach((b,i)=>i===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   scrollTo(0,0);
 }
-tabs.forEach(([icon,label],n)=>{const b=el('button');b.append(el('div',{textContent:icon}),el('div',{textContent:label}));b.onclick=()=>go(n);$('nav').append(b)});
-$('list').addEventListener('click',e=>{if(e.target.matches('.acts button:first-child'))toBill()});
+tabs.forEach(([icon,label],n)=>{const b=el('button');b.append(el('div',{textContent:icon}),el('div',{textContent:label}));b.onclick=()=>{go(n);if(n===1)list()};$('nav').append(b)});
 $('tobill').onclick=toBill;
 go(0);
 (async()=>{try{const v=await bgDb('readonly',st=>st.get('bg')),small=await shrink(v);small===v?showBg(v):await setBg(small);$('bgmsg').textContent=''}catch(e){}})();
