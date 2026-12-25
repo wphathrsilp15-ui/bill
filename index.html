@@ -114,12 +114,28 @@ section :is(img,textarea,input,output,.sum,#list button){transition:filter .25s,
 .priv #hist,.priv .no-badge{filter:blur(5px)}
 .menu .all{color:#ff8a8a;font-size:.95rem}
 .menu>div{display:grid;grid-template-columns:1fr 1fr;align-content:start}.menu .add{grid-column:1/-1}.menu .minus,.menu .all{min-width:0;padding:4px 2px;font-size:.85rem;line-height:1.3}
+#jump{position:fixed;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:9;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;font-size:1.2rem;opacity:.8}
+#jump[hidden],body.peek #jump{display:none}
+.menu .add{border-width:3px}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@media screen{
+body:not(.priv):not(.off-glow) .menu>div.on .add{border-color:transparent;background:linear-gradient(#34343a,#222226) padding-box,conic-gradient(from var(--a),#35e0ff,#fff,#35e0ff,#ff3ba7,#ffd54a,#35e0ff) border-box;box-shadow:0 0 8px 2px #35e0ff,0 0 20px 4px #35e0ff66;animation:ring 1.6s linear infinite}
+@keyframes ring{to{--a:360deg}}
+body.off-menu #secmenu,body.off-eat #eatbox,body.off-pay #paybox,body.off-extra #extra,body.off-scan #scanbox,body.off-song #secsong,body.off-calc #nav button:nth-child(3),body.off-jump #jump{display:none}
+}
+@media(prefers-reduced-motion:reduce){.menu .add{animation:none!important}}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid #555;font-weight:600}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:56px;height:32px;padding:0;border:0;border-radius:99px;background:#555;position:relative;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.sw input:checked{background:#22a55a}.sw input:checked::after{left:27px}
+#list .day details{font-weight:400}
+@media print{.no,#priv,#jump{display:none!important}#when{background:none!important;color:#000!important;border:0!important;box-shadow:none!important;padding-left:0}#when::-webkit-calendar-picker-indicator{display:none}}
 </style></head><body><div id="bg"></div>
 <main>
 <div id="loading" role="status" style="text-align:center;padding:24px">กำลังโหลด…</div>
 <noscript><section>เปิดแบบนี้ใช้งานไม่ได้ กรุณาเปิดไฟล์ด้วยเบราว์เซอร์ เช่น Chrome หรือ Safari</section></noscript>
 <button id="priv" class="no">ซ่อนจอ</button>
-<section class="no"><h2>เมนูอาหาร (กดเพื่อเพิ่มในบิล)</h2><small>กดค้างแล้วลากเพื่อย้ายตำแหน่ง</small>
+<section id="secmenu" class="no"><h2>เมนูอาหาร (กดเพื่อเพิ่มในบิล)</h2><small>กดค้างแล้วลากเพื่อย้ายตำแหน่ง</small>
 <div id="menu" class="menu"></div><div class="acts"><button id="tobill"></button></div><div class="acts"><button id="mimp">นำเข้าเมนูอาหาร</button><input type="file" id="mfile" accept=".json,.txt,.csv" hidden></div>
 <details><summary>เพิ่ม / แก้ไข / ลบเมนู</summary>
 <div class="two"><input id="mname" placeholder="ชื่ออาหาร" style="flex:2 1 150px"><input id="mprice" type="number" min="0" inputmode="decimal" placeholder="ราคา" style="flex:1 1 90px"><button id="madd">บันทึกเมนู</button></div>
@@ -131,11 +147,10 @@ section :is(img,textarea,input,output,.sum,#list button){transition:filter .25s,
 <label>วันเวลา<input type="datetime-local" id="when"></label>
 <label>โต๊ะ / ลูกค้า<input id="who"></label>
 </div>
-<div id="eat" class="acts no"></div>
 <div class="h" style="margin-top:12px">รายการ (ชื่อ · จำนวน · ราคา · รวม)</div>
 <div id="items"></div>
 <div class="acts no"><button id="add">+ เพิ่มรายการ</button></div>
-<div class="two">
+<div class="two" id="extra">
 <label>ส่วนลด (บาท)<input id="disc" type="number" min="0" inputmode="decimal"></label>
 <label>ค่าบริการ (%)<input id="svc" type="number" min="0" inputmode="decimal"></label>
 <label>VAT (%)<input id="vat" type="number" min="0" inputmode="decimal"></label>
@@ -144,10 +159,11 @@ section :is(img,textarea,input,output,.sum,#list button){transition:filter .25s,
 
 <div id="sums" style="margin-top:12px"></div>
 <label>บันทึกเพิ่มเติม<input id="note"></label>
-<div class="no h" style="margin-top:12px">การจ่ายเงิน</div><div id="pay" class="acts no" style="margin-top:4px"></div>
+<div id="eatbox" class="no"><div class="h" style="margin-top:12px">กินนี่ / กลับบ้าน</div><div id="eat" class="acts" style="margin-top:4px"></div></div>
+<div id="paybox" class="no"><div class="h" style="margin-top:12px">การจ่ายเงิน</div><div id="pay" class="acts" style="margin-top:4px"></div></div>
 
 <div class="acts no"><button id="save">บันทึกบิล</button><button id="new">บิลใหม่</button><button id="print">พิมพ์ / PDF</button></div>
-<details class="no" style="margin-top:12px"><summary>ถ่ายรูปบิล / วางข้อความจากรูป</summary>
+<details id="scanbox" class="no" style="margin-top:12px"><summary>ถ่ายรูปบิล / วางข้อความจากรูป</summary>
 <label>ถ่ายหรือเลือกรูป<input type="file" id="cam" accept="image/*"></label>
 <img id="photo" alt="รูปบิลที่แนบ" style="max-width:100%" hidden><div class="acts"><button id="nophoto">ลบรูป</button></div>
 <textarea id="scan" rows="5" style="width:100%;font:inherit;background:transparent;color:inherit" aria-label="ข้อความจากรูป" placeholder="บรรทัดละ 1 รายการ: ชื่อ จำนวน ราคาต่อหน่วย&#10;ข้าวผัด 2 50&#10;เวลา 12:30"></textarea>
@@ -167,16 +183,18 @@ section :is(img,textarea,input,output,.sum,#list button){transition:filter .25s,
 <div id="fsum" class="sum"></div>
 <div id="list"></div>
 <div class="acts"><button id="exp">สำรองข้อมูล</button><button id="imp">นำเข้าข้อมูล</button><input type="file" id="file" accept=".json" hidden></div><div class="acts"><button id="delall">ลบบิลทั้งหมด</button></div></section>
+<section class="no"><h2>เปิด / ปิดฟังก์ชัน</h2><div id="feats"></div></section>
 <section class="no"><h2>พื้นหลัง</h2>
 <label>เลือกไฟล์ GIF หรือรูป<input type="file" id="bgfile" accept="image/*"></label>
 <div class="acts"><button id="bgmove">สีเคลื่อนไหว</button><button id="bgoff">พื้นดำ</button><button id="bgfit"></button><button id="peek">ดูภาพเต็ม</button></div>
 <div id="bgmsg" role="status"></div></section>
-<section class="no"><h2>เพลง</h2>
+<section id="secsong" class="no"><h2>เพลง</h2>
 <label>เลือกไฟล์เพลง (เช่น MP3)<input type="file" id="songfile" accept="audio/*"></label>
 <audio id="song" controls loop style="width:100%;margin-top:8px"></audio>
 <div class="acts"><button id="songdel">ลบเพลง</button></div>
 <div id="songmsg" role="status">ยังไม่ได้เลือกเพลง</div></section>
 </main>
+<button id="jump" class="no" hidden></button>
 <div id="msg" class="no" role="status"></div>
 <nav id="nav" class="no"></nav>
 <button id="unpeek" class="no">✕ ปิด</button>
@@ -210,7 +228,7 @@ async function store(k,v){
   return ok;
 }
 async function restore(){
-  await Promise.all(['bills','draft','shop','menu','bgcover2','priv','calchist'].map(async k=>{
+  await Promise.all(['bills','draft','shop','menu','bgcover2','priv','calchist','feat'].map(async k=>{
     try{
       const r=await bgDb('readonly',st=>st.get('kv:'+k));
       let t=0;try{if(localStorage.getItem(k)!==null)t=+localStorage.getItem(k+'@t')||0}catch(e){}
@@ -232,6 +250,7 @@ let menu=load('menu',[['ข้าวกะเพราหมู',50],['ข้า
 function counts(){
   for(const d of $('menu').children){
     const it=bill.items.find(i=>i.name===d.dataset.n&&+i.price===+d.dataset.p),q=it?+it.qty||0:0;
+    d.classList.toggle('on',q>0);
     d.querySelector('.q').textContent=q?'＋ เพิ่ม (มี '+q+')':'＋ เพิ่ม';
     d.querySelectorAll('.minus').forEach(b=>b.disabled=!q);
   }
@@ -348,7 +367,7 @@ function twice(btn,fn,ask='กดอีกครั้งเพื่อยื�
   if(btn.dataset.ok){delete btn.dataset.ok;btn.textContent=t;fn();return}
   btn.dataset.ok=1;btn.textContent=ask;
   setTimeout(()=>{delete btn.dataset.ok;btn.textContent=t},3000)}}
-let show='',desc=false;
+let show='',desc=false;const openDays=new Set();
 $('order').onclick=()=>{desc=!desc;list()};
 [['','ทั้งหมด'],...Object.entries(PAY)].forEach(([k,label])=>{
   const b=el('button',{type:'button',value:k,textContent:label});
@@ -367,7 +386,11 @@ function list(){
     const d=el('div',{className:'acts'}),open=el('button'),out=[];
     d.setAttribute('value',b.pay||'');
     const dd=b.when.slice(0,10);
-    if(dd!==day){day=dd;out.push(el('div',{className:'day',textContent:new Date(dd+'T00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}))}
+    if(dd!==day){day=dd;const h=el('div',{className:'day',textContent:new Date(dd+'T00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}),x=el('details',{open:openDays.has(dd)}),all=saved.filter(v=>v.when.slice(0,10)===dd);
+      x.append(el('summary',{textContent:'💰 ยอดของวัน (กดดู / ซ่อน)'}),...[['รวมทั้งวัน',all],...Object.entries(PAY).map(([k,l])=>[l,all.filter(v=>v.pay===k)]),['ไม่ระบุ',all.filter(v=>!PAY[v.pay])]].filter(([,a],n)=>!n||a.length).map(([l,a])=>{
+        const m=el('div',{className:'sum'});m.append(el('span',{textContent:`${l} (${a.length} บิล)`}),el('span',{className:'money',textContent:'฿'+money(a.reduce((t,v)=>t+calcTotal(v).total,0))}));return m}));
+      x.ontoggle=()=>x.open?openDays.add(dd):openDays.delete(dd);
+      h.append(x);out.push(h)}
     open.append(el('span',{className:'no-badge',textContent:'#'+no.get(b.id)}),`${b.when.slice(11)} น. `,el('span',{className:'money',textContent:'฿'+money(calcTotal(b).total)}),
       el('small',{textContent:[PAY[b.pay],(b.eat||[]).join(' + '),b.who,b.items.map(i=>i.name+'×'+i.qty).join(', ')].filter(Boolean).join(' · ')}));
     open.onclick=()=>{bill=structuredClone(b);draw();say('เปิดบิลแล้ว');toBill()};
@@ -491,7 +514,7 @@ twice($('songdel'),async()=>{showSong();try{await bgDb('readwrite',st=>st.delete
 (async()=>{try{const f=await bgDb('readonly',st=>st.get('song'));if(f)showSong(f)}catch(e){}})();
 const pages=[...document.querySelectorAll('main>section')];
 $('loading').remove();
-const tabs=[['🧾','ขายอาหาร',[0,1]],['📒','ประวัติ',[3]],['🧮','คิดเลข',[2]],['⚙️','ตกแต่ง',[4,5]]];
+const tabs=[['🧾','ขายอาหาร',[0,1]],['📒','ประวัติ',[3]],['🧮','คิดเลข',[2]],['⚙️','ตั้งค่า',[4,5,6]]];
 const toBill=()=>{go(0);pages[1].scrollIntoView()};
 function go(n){
   pages.forEach((sec,i)=>sec.hidden=!tabs[n][2].includes(i));
@@ -500,7 +523,24 @@ function go(n){
 }
 tabs.forEach(([icon,label],n)=>{const b=el('button');b.append(el('div',{textContent:icon}),el('div',{textContent:label}));b.onclick=()=>{go(n);if(n===1)list()};$('nav').append(b)});
 $('tobill').onclick=toBill;
-go(0);
+const feat=load('feat',{});
+[['menu','🍛 เมนูอาหาร'],['eat','🥡 กินนี่ / กลับบ้าน'],['pay','💵 การจ่ายเงิน'],['extra','🏷️ ส่วนลด / ค่าบริการ / VAT / หาร'],['scan','📷 ถ่ายรูปบิล'],['calc','🧮 เครื่องคิดเลข'],['glow','✨ ไฟรอบเมนูที่เลือก'],['jump','↕️ ปุ่มเลื่อนขึ้น / ลง'],['song','🎵 เพลง']].forEach(([k,label])=>{
+  const l=el('label',{className:'sw'}),c=el('input',{type:'checkbox',role:'switch',checked:feat[k]!==false});
+  const apply=()=>document.body.classList.toggle('off-'+k,!c.checked);
+  c.onchange=()=>{feat[k]=c.checked;store('feat',feat);apply();if(k==='song'&&!c.checked)$('song').pause()};
+  l.append(el('span',{textContent:label}),c);$('feats').append(l);apply();
+});
+let up=false;
+function jump(){
+  const max=document.documentElement.scrollHeight-innerHeight,b=$('jump');
+  b.hidden=max<=8;
+  if(scrollY>=max-4)up=true;else if(scrollY<=4)up=false;
+  b.textContent=up?'⬆':'⬇';b.ariaLabel=up?'เลื่อนขึ้นบนสุด':'เลื่อนลงล่างสุด';
+}
+$('jump').onclick=()=>scrollTo({top:up?0:document.documentElement.scrollHeight,behavior:'smooth'});
+addEventListener('scroll',jump,{passive:true});addEventListener('resize',jump);
+new ResizeObserver(jump).observe(document.body);
+go(0);jump();
 (async()=>{try{const v=await bgDb('readonly',st=>st.get('bg')),small=await shrink(v);small===v?showBg(v):await setBg(small);$('bgmsg').textContent=''}catch(e){}})();
 $('parse').onclick=()=>{
   const r=parseText($('scan').value);
