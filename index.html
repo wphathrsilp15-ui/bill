@@ -23,7 +23,7 @@ button{min-height:44px;background:#333;color:#fff;border:1px solid #aaa;border-r
 .row input{border:0}
 .row output,.n{text-align:right;font-variant-numeric:tabular-nums}
 .row button{background:none;min-height:0;border:0;padding:4px;color:var(--red)}
-.sum{display:flex;justify-content:space-between}
+.sum{display:flex;justify-content:space-between}.sum[hidden]{display:none}
 .total{font-size:1.6rem;font-weight:700;border-bottom:4px double}
 @media print{:root,body.priv{--bg:#fff;--paper:#fff;--ink:#000;--line:#999;color-scheme:light}body{background:#fff;color:#000;padding:0}.no,.row button{display:none}section{border:0;margin:0}}
 .menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}
@@ -177,7 +177,7 @@ body.off-menu #secmenu,body.off-eat #eatbox,body.off-pay #paybox,body.off-extra 
 <output id="ans" class="total" style="display:block;text-align:right">0</output><div id="keys"></div></section>
 <section class="no"><h2>บิลที่บันทึกไว้</h2>
 <input id="find" placeholder="ค้นหาชื่อ วันที่ หรือรายการ">
-<details id="today"><summary>📊 ยอดรวมวันนี้ (กดเพื่อดู / ซ่อน)</summary><div id="tsum"></div></details>
+<details id="today"><summary>📊 สรุปยอดทั้งหมดของวันนี้ (กดเพื่อดู / ซ่อน)</summary><div id="tsum"></div></details>
 <div id="filter" class="acts"></div>
 <div class="acts"><button id="order"></button></div>
 <div id="fsum" class="sum"></div>
@@ -381,22 +381,23 @@ function list(){
   $('order').textContent=desc?'⇅ บิลล่าสุด → บิลแรก':'⇅ บิลแรก → บิลล่าสุด';
   const no=new Map();
   [...saved].sort((a,b)=>a.when.localeCompare(b.when)||a.id-b.id).forEach((x,i)=>no.set(x.id,i+1));
-  let day='';
+  let day='',box;
   $('list').replaceChildren(...found.flatMap(b=>{
     const d=el('div',{className:'acts'}),open=el('button'),out=[];
     d.setAttribute('value',b.pay||'');
     const dd=b.when.slice(0,10);
-    if(dd!==day){day=dd;const h=el('div',{className:'day',textContent:new Date(dd+'T00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}),x=el('details',{open:openDays.has(dd)}),all=saved.filter(v=>v.when.slice(0,10)===dd);
-      x.append(el('summary',{textContent:'💰 ยอดของวัน (กดดู / ซ่อน)'}),...[['รวมทั้งวัน',all],...Object.entries(PAY).map(([k,l])=>[l,all.filter(v=>v.pay===k)]),['ไม่ระบุ',all.filter(v=>!PAY[v.pay])]].filter(([,a],n)=>!n||a.length).map(([l,a])=>{
-        const m=el('div',{className:'sum'});m.append(el('span',{textContent:`${l} (${a.length} บิล)`}),el('span',{className:'money',textContent:'฿'+money(a.reduce((t,v)=>t+calcTotal(v).total,0))}));return m}));
-      x.ontoggle=()=>x.open?openDays.add(dd):openDays.delete(dd);
-      h.append(x);out.push(h)}
+    if(dd!==day){day=dd;const h=el('div',{className:'day'}),all=saved.filter(v=>v.when.slice(0,10)===dd);
+      const row=(l,a)=>{const m=el('div',{className:'sum'});m.append(el('span',{textContent:l}),el('span',{className:'money',textContent:'฿'+money(a.reduce((t,v)=>t+calcTotal(v).total,0))}));return m};
+      box=el('details',{open:!!(q||show)||openDays.has(dd)});
+      box.append(el('summary',{textContent:'💰 ยอดของวัน (กดดู / ซ่อน)'}),...[...Object.entries(PAY).map(([k,l])=>[l,all.filter(v=>v.pay===k)]),['ไม่ระบุ',all.filter(v=>!PAY[v.pay])]].filter(([,a])=>a.length).map(([l,a])=>row(`${l} (${a.length} บิล)`,a)));
+      const x=box;x.ontoggle=()=>{if(!q&&!show)x.open?openDays.add(dd):openDays.delete(dd)};
+      h.append(el('div',{textContent:new Date(dd+'T00:00').toLocaleDateString('th-TH',{dateStyle:'full'})}),el('small',{textContent:all.length+' บิล'}),row('รวมทั้งวัน',all),x);out.push(h)}
     open.append(el('span',{className:'no-badge',textContent:'#'+no.get(b.id)}),`${b.when.slice(11)} น. `,el('span',{className:'money',textContent:'฿'+money(calcTotal(b).total)}),
       el('small',{textContent:[PAY[b.pay],(b.eat||[]).join(' + '),b.who,b.items.map(i=>i.name+'×'+i.qty).join(', ')].filter(Boolean).join(' · ')}));
     open.onclick=()=>{bill=structuredClone(b);draw();say('เปิดบิลแล้ว');toBill()};
     const del=el('button',{textContent:'ลบ'});
     twice(del,()=>{saved=saved.filter(x=>x.id!==b.id);store('bills',saved);list()});
-    d.append(open,del);out.push(d);return out;
+    d.append(open,del);box.append(d);return out;
   }));
   const td=saved.filter(b=>b.when.slice(0,10)===now().slice(0,10));
   const sum=a=>a.reduce((s,b)=>s+calcTotal(b).total,0);
@@ -404,6 +405,7 @@ function list(){
     const d=el('div',{className:'sum'});d.append(el('span',{textContent:`${l} (${a.length} บิล)`}),el('span',{textContent:'฿'+money(sum(a))}));return d;
   }));
   $('fsum').replaceChildren(el('span',{textContent:found.length+' บิล'}),el('span',{textContent:'รวม ฿'+money(found.reduce((s,b)=>s+calcTotal(b).total,0))}));
+  $('fsum').hidden=!(q||show);
   if(!found.length)$('list').textContent=q||show?'ไม่พบบิลที่ค้นหา':'ยังไม่มีบิล กด “บันทึกบิล” เพื่อเก็บบิลแรก';
 }
 twice($('delall'),()=>{saved=[];store('bills',saved);list();say('ลบบิลทั้งหมดแล้ว')});
